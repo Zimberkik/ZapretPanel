@@ -1,0 +1,14 @@
+# build output
+*.exe
+*.pdb
+bin/
+obj/
+
+# runtime files
+*.log
+app/settings*.ini
+zapret-run.log
+
+# local artifacts
+backups/
+вшит запрет/
