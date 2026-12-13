@@ -47,5 +47,10 @@ setup/    installer sources (Setup.cs), build-setup.ps1
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). The MIT license here covers **this panel and the installer sources only**.
+
+The zapret engine itself (`winws2`, WinDivert and the `.bat` scenarios) is a separate project by
+[bol-van](https://github.com/bol-van/zapret), distributed under its own MIT license. Its binaries are
+embedded into the built exe at build time and are **not** part of this repository: that code,
+its copyright and its licensing belong to its author, not to this project.
 
