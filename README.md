@@ -44,3 +44,8 @@ uninstaller and points the autostart task at the installed copy.
 app/      panel sources (ZapretPanel.cs), build.ps1, icon and manifest
 setup/    installer sources (Setup.cs), build-setup.ps1
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
