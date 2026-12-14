@@ -10,10 +10,17 @@ WinDivert installation to manage.
 
 - Power button to start / stop the engine, live status (`ON`, `OFF`, `STARTING…`, `STOPPING…`, `ERROR`)
 - 24 scenario slots mapped to the `.bat` files found in the zapret folder
-- Add domains to the user list (`list-general-user.txt`) directly from the panel
+- Add domains to the user list (`list-general-user.txt`) directly from the panel: double-click the field to start typing, Enter (empty field) or a click outside leaves the input mode
 - Runs elevated (`requireAdministrator`) with an automatic UAC relaunch if started unelevated
 - Tray icon, single instance, autostart through Task Scheduler (`--tray --start`)
+- No update checks: the bundled `.bat` files and `service.bat` are stripped of the updater, so the panel never opens a browser and works indefinitely
 - Custom dark UI, no dependencies beyond .NET Framework 4.x
+
+## What's new in 1.1.0
+
+- Domain field: double-click to start typing; Enter (empty field) or a click outside leaves the input mode
+- Update checks are stripped from all 24 scenario `.bat` files and `service.bat` — the panel never opens a browser
+- Built with `define MIT`: the panel carries the «MIT GUI · @Zimberkik» badge
 
 ## Build
 
@@ -22,7 +29,7 @@ Requires .NET Framework 4.x (`csc.exe` from `Framework64\v4.0.30319`).
 Put the zapret distribution into `вшит запрет\` (or change `$embedDir` in `app\build.ps1`), then:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File app\build.ps1          # ZapretPanel.exe + ZapretPanel-MIT.exe
+powershell -ExecutionPolicy Bypass -File app\build.ps1          # ZapretPanel.exe (MIT build, with badge)
 powershell -ExecutionPolicy Bypass -File setup\build-setup.ps1  # ZapretPanel-Setup.exe
 ```
 
@@ -36,7 +43,7 @@ uninstaller and points the autostart task at the installed copy.
 
 - Administrator rights are required: the engine cannot start without them.
 - The zapret binaries are not part of this repository — they are embedded at build time.
-- The MIT build (`ZapretPanel-MIT.exe`) uses its own settings file and task name.
+- The build is compiled with `define MIT`: the panel shows the small «MIT GUI · @Zimberkik» badge, uses `settings-mit.ini` and the `ZapretPanelMIT` task name.
 
 ## Layout
 

@@ -1,4 +1,4 @@
-﻿# build.ps1 - Zapret Panel: one exe with embedded zapret folder (personal + MIT builds)
+﻿# build.ps1 - Zapret Panel: one exe with embedded zapret folder (MIT build, badge enabled)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 if (-not $root) { $root = Split-Path -Parent $MyInvocation.MyCommand.Definition }
@@ -21,7 +21,7 @@ Compress-Archive -Path (Join-Path $embedDir '*') -DestinationPath $embedZip -Com
 $embedSize = [math]::Round((Get-Item $embedZip).Length / 1MB, 2)
 Write-Host ("вшитая папка запрет: {0} МБ" -f $embedSize) -ForegroundColor DarkGray
 
-Get-Process -Name 'ZapretPanel','ZapretPanel-MIT' -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Kill() } catch { } }
+Get-Process -Name 'ZapretPanel' -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Kill() } catch { } }
 Start-Sleep -Milliseconds 500
 
 function Build-One($outName, $define) {
@@ -39,7 +39,6 @@ function Build-One($outName, $define) {
     Write-Host ("OK: {0} ({1} MB)" -f $exe, $size) -ForegroundColor Green
 }
 
-Build-One 'ZapretPanel.exe' $null
-Build-One 'ZapretPanel-MIT.exe' 'MIT'
+Build-One 'ZapretPanel.exe' 'MIT'
 
 if (Test-Path $embedZip) { Remove-Item $embedZip -Force }

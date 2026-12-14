@@ -645,13 +645,16 @@ namespace ZapretPanel
     }
 
     // ------------------------------------------------------------------ главное окно
-    public class MainForm : Form
+    public class MainForm : Form, IMessageFilter
     {
         enum State { Off, Starting, On, Stopping, Error }
 
         const int WM_NCLBUTTONDOWN = 0xA1;
         const int HTCAPTION = 0x2;
         const int EM_SETCUEBANNER = 0x1501;
+        const int WM_LBUTTONDOWN = 0x0201;
+        const int WM_LBUTTONDBLCLK = 0x0203;
+        const int WM_RBUTTONDOWN = 0x0204;
 
         readonly string appDir;
         readonly Settings st;
@@ -666,6 +669,8 @@ namespace ZapretPanel
         int chipCount;
         int scenarioHeaderY = 254, listHeaderY = 444;
         TextBox txtDomain;
+        Card boxWrap;
+        bool editMode;
         IconButton btnAdd;
         Label lblState, lblSub, lblListInfo, lblFoot;
 #if MIT
@@ -700,6 +705,7 @@ namespace ZapretPanel
             BuildUi();
             ResumeLayout(false);
             PerformLayout();
+            Application.AddMessageFilter(this);
 
             LoadScenarios();
             BuildTray();
@@ -859,22 +865,35 @@ namespace ZapretPanel
             cardList.SetBounds(14, cardListTop, 392, 92);
             Controls.Add(cardList);
 
-            Card boxWrap = new Card();
+            boxWrap = new Card();
             boxWrap.Radius = 9;
             boxWrap.Fill = C.Bg2;
             boxWrap.Border = C.Line;
             boxWrap.SetBounds(14, 14, 296, 34);
+            boxWrap.Cursor = Cursors.IBeam;
             cardList.Controls.Add(boxWrap);
 
+            // поле ввода выключено, пока не сделан двойной клик по нему
             txtDomain = new TextBox();
             txtDomain.BorderStyle = BorderStyle.None;
             txtDomain.BackColor = C.Bg2;
             txtDomain.ForeColor = C.Text;
             txtDomain.Font = new Font("Segoe UI", 9.5f);
             txtDomain.SetBounds(10, 8, 276, 20);
+            txtDomain.Enabled = false;
             txtDomain.KeyDown += delegate(object s, KeyEventArgs e)
             {
-                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; AddDomain(); }
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    if (txtDomain.Text.Trim().Length == 0) { EndEdit(); return; }
+                    if (AddDomain()) EndEdit();
+                }
+                else if (e.KeyCode == Keys.Escape)
+                {
+                    e.SuppressKeyPress = true;
+                    EndEdit();
+                }
             };
             boxWrap.Controls.Add(txtDomain);
 
@@ -922,8 +941,68 @@ namespace ZapretPanel
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            try { Native.SendMessage(txtDomain.Handle, EM_SETCUEBANNER, (IntPtr)1, "domain or site address"); }
+            SetCue("double-click to edit");
+        }
+
+        // -------------------------------------------------------------- ввод домена
+        // двойной клик по полю включает ввод; выход — Enter (пустое поле) или клик мимо поля
+        void SetCue(string text)
+        {
+            try
+            {
+                if (txtDomain != null && txtDomain.IsHandleCreated)
+                    Native.SendMessage(txtDomain.Handle, EM_SETCUEBANNER, (IntPtr)1, text);
+            }
             catch { }
+        }
+
+        void BeginEdit()
+        {
+            if (editMode) return;
+            if (!zap.Ready) { Foot("zapret folder not found — nowhere to write", "warn"); return; }
+            editMode = true;
+            txtDomain.Enabled = true;
+            boxWrap.Border = C.Accent;
+            boxWrap.Invalidate();
+            txtDomain.Focus();
+            txtDomain.SelectAll();
+            SetCue("domain or site address");
+        }
+
+        void EndEdit()
+        {
+            if (!editMode) return;
+            editMode = false;
+            txtDomain.Enabled = false;
+            boxWrap.Border = C.Line;
+            boxWrap.Invalidate();
+            SetCue("double-click to edit");
+            try { ActiveControl = null; } catch { }
+        }
+
+        bool IsOverControl(Control c, Point screenPt)
+        {
+            try { return c != null && c.IsHandleCreated && c.RectangleToScreen(c.ClientRectangle).Contains(screenPt); }
+            catch { return false; }
+        }
+
+        public bool PreFilterMessage(ref Message m)
+        {
+            Point pt = Cursor.Position;
+
+            // двойной клик по полю — включить ввод
+            if (m.Msg == WM_LBUTTONDBLCLK && !editMode && IsOverControl(boxWrap, pt))
+            {
+                BeginEdit();
+                return true;
+            }
+
+            // клик по пустому месту (вне поля) — выйти из ввода
+            if (editMode && (m.Msg == WM_LBUTTONDOWN || m.Msg == WM_LBUTTONDBLCLK || m.Msg == WM_RBUTTONDOWN))
+            {
+                if (!IsOverControl(txtDomain, pt)) EndEdit();
+            }
+            return false;
         }
 
         // -------------------------------------------------------------- рисование окна
@@ -1249,22 +1328,22 @@ namespace ZapretPanel
             }
         }
 
-        void AddDomain()
+        bool AddDomain()
         {
             string raw = txtDomain.Text.Trim();
-            if (raw.Length == 0) { Foot("enter a site address", "warn"); return; }
+            if (raw.Length == 0) { Foot("enter a site address", "warn"); return false; }
 
             if (!zap.Ready)
             {
                 Foot("zapret folder not found — nowhere to write", "warn");
-                return;
+                return false;
             }
 
             string host = zap.NormalizeHost(raw);
             if (!zap.IsValidHost(host))
             {
                 Foot("«" + raw + "» does not look like an address", "warn");
-                return;
+                return false;
             }
 
             string msg;
@@ -1276,16 +1355,19 @@ namespace ZapretPanel
                 Foot(host + " — " + msg, "ok");
                 RefreshListInfo();
                 if (state == State.On) Foot(host + " added · restart the scenario", "warn");
+                return true;
             }
             else if (res == 1)
             {
                 txtDomain.Clear();
                 Foot(host + " — " + msg, "muted");
                 RefreshListInfo();
+                return true;
             }
             else
             {
                 Foot(msg, "warn");
+                return false;
             }
         }
 
@@ -1385,6 +1467,12 @@ namespace ZapretPanel
             try { if (tray != null) { tray.Visible = false; tray.Dispose(); } } catch { }
             try { st.Save(); } catch { }
             base.OnFormClosing(e);
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            try { Application.RemoveMessageFilter(this); } catch { }
+            base.OnFormClosed(e);
         }
     }
 

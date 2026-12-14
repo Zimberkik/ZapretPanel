@@ -12,7 +12,7 @@ namespace ZapretPanelSetup
     static class Brand
     {
         public const string AppName = "Zapret Panel";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         public const string Publisher = "ZimSoft";
         public const string ExeName = "ZapretPanel.exe";
         public const string TaskName = "ZapretPanel";
