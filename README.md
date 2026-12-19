@@ -6,6 +6,10 @@ One self‑contained exe: the zapret folder is embedded as a zip resource and un
 `%LOCALAPPDATA%\ZapretPanel\zapret-<hash>` on first run, so there is no separate zapret or
 WinDivert installation to manage.
 
+## 📸 Screenshot
+
+![ZapretPanel](screenshots/zapretpanel.png)
+
 ## Features
 
 - Power button to start / stop the engine, live status (`ON`, `OFF`, `STARTING…`, `STOPPING…`, `ERROR`)
